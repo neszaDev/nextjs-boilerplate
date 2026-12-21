@@ -96,24 +96,23 @@ dashboard home, and `error.tsx`, `layout.tsx`, `loading.tsx`.
    ```
 
    In the `AppNav` namespace of both locales keep only `nav_label`, `dashboard`, `test_results`,
-   `account`, `files`, `users`. Then run `pnpm run check:i18n`: it lists the keys nothing uses any
-   more (for example `Validation.two_factor_code`, `min_3_characters`, `strong_password`).
-   `check:i18n` does not report unused `Validation` keys, so find them yourself: for each key in
-   the `Validation` namespace, `git grep -n "<key>" -- src` must show a use outside `src/locales`;
-   delete the ones that do not, in both locales.
+   `account`, `files`, `users`. Then run `pnpm run check:i18n`; it must pass. It does not report
+   unused `Validation` keys (for example `two_factor_code`, `min_3_characters`,
+   `strong_password`), so find them yourself: for each key in the `Validation` namespace,
+   `git grep -n "<key>" -- src` must show a use outside `src/locales`; delete the ones that do
+   not, in both locales.
 7. **Unused files and dependencies**: run `pnpm run check:deps`. It reports the shadcn primitives
    only the gallery used under `src/components/ui/` (expect `accordion`, `alert`, `avatar`,
    `breadcrumb`, `calendar`, `carousel`, `chart`, `checkbox`, `dialog`, `dropdown-menu`,
    `input-otp`, `pagination`, `progress`, `radio-group`, `select`, `separator`, `sonner`,
-   `spinner`, `switch`, `tabs`, `toggle`, `toggle-group`, `tooltip`; delete each file it lists, and repeat
-   until no unused file is left, because deleting one can free another). Then clear the
+   `spinner`, `switch`, `tabs`, `toggle`, `toggle-group`, `tooltip`). Delete each file it lists,
+   and repeat until no unused file is left, because deleting one can free another. Then clear the
    `Unused exports` it lists in `src/components/ui/` (`buttonVariants`, `CardDescription`,
    `CardFooter`, `InputGroupButton`, `InputGroupText`, `InputGroupInput`, `PopoverDescription`,
    `PopoverHeader`, `PopoverTitle`): drop the name from the file's `export { ... }` and delete its
    function, plus whatever that leaves unused (`lint` names it: for example the
-   `inputGroupButtonVariants` constant and the `Button` and `Input` imports in
-   `input-group.tsx`). `buttonVariants` is used inside `button.tsx`: only drop its export. Then
-   remove the
+   `inputGroupButtonVariants` constant and the `Button` and `Input` imports in `input-group.tsx`).
+   `buttonVariants` is used inside `button.tsx`: only drop its export. Then remove the
    dependencies only the gallery used:
 
    ```sh
@@ -126,20 +125,10 @@ dashboard home, and `error.tsx`, `layout.tsx`, `loading.tsx`.
    Keep `cmdk` (`Combobox` uses it) and `radix-ui`. Run `pnpm run check:deps` again and
    `pnpm remove` any other dependency it still lists as unused.
 
-   `check:deps` also fails on a clean checkout with `Unused devDependencies: lefthook`. That is
-   not caused by the removal: ignore that line; everything else it prints must be gone.
-8. **Docs**: delete Visual design rule 6 in `AGENTS.md`. `docs/testing.md` stays as it is: its
-   Accessibility row and paragraph describe `tests/e2e/Showcase.e2e.ts`, which is kept under that
-   name because it is the axe route sweep.
-9. Run the verify chain above.
-10. Stage everything (`git add -A`; `git grep` skips untracked files), then find leftovers:
-
-    ```sh
-    git grep -n -i -E "showcase|campus" -- . ":!docs/plans/" ":!docs/features.md"
-    ```
-
-    Expected: only `tests/e2e/Showcase.e2e.ts` (its filename and its `Showcase screens` describe
-    title) and its mentions in `docs/testing.md`.
+   If `check:deps` still reports `lefthook` as an unused devDependency, the git hooks are not
+   installed in this clone (knip counts lefthook as used through them): run
+   `pnpm exec lefthook install` (`make setup` does it) and rerun. Everything else it prints must be
+   gone; it must exit 0.
 
 ## Remove the test-results example
 
@@ -187,7 +176,7 @@ use the `Mark` tick, so it stays.
    `invalid_number`, `invalid_date`).
    No dependency becomes unused, but two more things do: run `pnpm run check:deps`, delete
    `src/components/ui/textarea.tsx`, and drop the `CardAction` export and function from
-   `src/components/ui/card.tsx`. The `lefthook` line is the known one from the gallery removal.
+   `src/components/ui/card.tsx`.
 9. **Regenerate the types** against a backend without the endpoint: `make api-types` (or
    `pnpm api:types`). `src/libs/api/schema.d.ts` loses the `/api/v1/test-results` paths and
    schemas. Skip this only when the backend still serves them.
