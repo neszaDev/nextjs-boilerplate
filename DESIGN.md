@@ -188,6 +188,8 @@ components:
 
 # Design System: Marksheet
 
+> This is the look of the boilerplate's sample product. A product built from the template replaces this file and the look; see [AGENTS.md → Visual design](AGENTS.md).
+
 ## Overview
 
 **Creative North Star: "The Report Card"**
@@ -211,11 +213,12 @@ Motion is a pen. Marks draw on as strokes in sequence (on the landing card, on t
 
 The system is built to be swapped, not extended forever. A derived product reskins it in this order:
 
-1. **Primitives.** Replace the `:root` values in `src/styles/global.css` (folder, paper, ink ramp, pass/pen/pencil). The shadcn semantic tokens (`--primary`, `--background`, `--destructive`, `--ring`, ...) are mapped onto those primitives and need no edits unless the role changes. Keep one neutral ramp and one field color, or rename them consistently in both `:root` and `@theme inline`.
-2. **Faces.** Swap the two `next/font/google` imports in `src/app/[locale]/layout.tsx`; `--font-franklin` feeds `--font-sans`/`--font-heading`, `--font-kalam` feeds `--font-hand`. If the new world has no handwritten voice, delete `font-hand` usages rather than mapping it to a sans.
-3. **Loose literals.** Update `themeColor` in the layout metadata and the destructive hover literal in `src/components/ui/button.tsx`; they are not token-bound.
-4. **Domain.** `src/components/report/*` (Mark, StatusMark, TotalsStrip, ResultsTable, SampleCard) is the grading metaphor. A product without pass/fail status replaces the mark strokes or deletes the folder; the ui primitives, PageHeader, FormField and the templates survive.
-5. **This file.** Re-run the documenter once the new world is built; do not hand-edit tokens here ahead of the code.
+1. **Direction.** Write the product's own PRODUCT.md and DESIGN.md: direction, layout, density, shapes, type and color, not only colors.
+2. **Primitives.** Replace the `:root` values in `src/styles/global.css` (folder, paper, ink ramp, pass/pen/pencil). The shadcn semantic tokens (`--primary`, `--background`, `--destructive`, `--ring`, ...) are mapped onto those primitives and need no edits unless the role changes. Keep one neutral ramp and one field color, or rename them consistently in both `:root` and `@theme inline`.
+3. **Faces.** Swap the two `next/font/google` imports in `src/app/[locale]/layout.tsx`; `--font-franklin` feeds `--font-sans`/`--font-heading`, `--font-kalam` feeds `--font-hand`. If the new world has no handwritten voice, delete `font-hand` usages rather than mapping it to a sans.
+4. **Loose literals.** Update `themeColor` in the layout metadata and the destructive hover literal in `src/components/ui/button.tsx`; they are not token-bound.
+5. **Domain.** `src/components/report/*` (Mark, StatusMark, TotalsStrip, ResultsTable, SampleCard) is the grading metaphor. A product without pass/fail status replaces the mark strokes or deletes the folder; the ui primitives, PageHeader, FormField and the templates survive.
+6. **This file.** Re-run the documenter on the built product so DESIGN.md matches the code.
 
 ## Colors
 
