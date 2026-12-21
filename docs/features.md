@@ -6,7 +6,7 @@ rest of the codebase expects. See [architecture](architecture.md) for why it is 
 The backend side of each step is in the backend's `docs/features.md`
 (`../spring-postgres-boilerplate/docs/features.md`).
 
-Run the verify chain after any of these (it equals `make verify`):
+Run the verify chain after any of these (it mirrors CI's verify job, `make verify`):
 
 ```sh
 pnpm run typegen && pnpm run lint && pnpm run check:types && pnpm run check:deps \
@@ -67,17 +67,19 @@ dashboard home, and `error.tsx`, `layout.tsx`, `loading.tsx`.
 3. **Edit** `src/libs/api/Queries.ts`: delete the `./CampusPlaceholders` import, `listOrgUnits`
    and `getCampusProfile`.
 4. **Edit** `src/components/Combobox.test.tsx`: it imports `US_STATES` from
-   `@/components/showcase/forms/data`. Replace the import with a small `const US_STATES` of its
-   own at the top of the test file, typed `ComboboxOption[]` (import the type from `./Combobox`), with
-at least `{ value: 'AK', label: 'Alaska' }`, `{ value: 'AS', label: 'American Samoa', disabled:
-true }`, `{ value: 'CA', label: 'California' }` and `{ value: 'TX', label: 'Texas' }`: the test
-clicks those four.
-   `Combobox.tsx` itself stays: the test still uses it.
+   `@/components/showcase/forms/data`. Replace that import with a small `const US_STATES` of its
+   own at the top of the test file, typed `ComboboxOption[]` (import the type from `./Combobox`),
+   with at least `{ value: 'AK', label: 'Alaska' }`, `{ value: 'AS', label: 'American Samoa',
+   disabled: true }`, `{ value: 'CA', label: 'California' }` and `{ value: 'TX', label: 'Texas' }`:
+   the test clicks those four. `Combobox.tsx` itself stays: the test still uses it.
 5. **Edit the e2e and visual tests:**
    - `tests/e2e/Showcase.e2e.ts`: in `routes`, keep `/dashboard`, `/dashboard/test-results`,
      `/dashboard/files`, `/dashboard/account`, `/dashboard/users`, `/dashboard/users/1`; delete
      every other entry. Delete the `Showcase navigation` describe (it opens Base > Cards).
-   - `tests/e2e/a11y-baseline.json`: every key is a gallery route, so the file becomes `{}`.
+   - `tests/e2e/a11y-baseline.json`: every key is a gallery route, so the file becomes `{}`. An
+     empty object no longer fits the `string[]` return type of `knownViolations` in
+     `Showcase.e2e.ts`: write its body as
+     `(a11yBaseline as Record<string, string[]>)[route] ?? []`.
    - `tests/visual/Screens.visual.ts`: delete the `screens` array and the `Signed-in screens`
      describe, then the `signUp` import. Keep the `sign-in page` test.
 6. **Locales**: delete these namespaces from **both** `src/locales/en.json` and `fr.json`:
@@ -95,14 +97,23 @@ clicks those four.
 
    In the `AppNav` namespace of both locales keep only `nav_label`, `dashboard`, `test_results`,
    `account`, `files`, `users`. Then run `pnpm run check:i18n`: it lists the keys nothing uses any
-   more (for example `Validation.two_factor_code`, `min_3_characters`, `strong_password`). Delete
-   each one it reports, in both locales.
+   more (for example `Validation.two_factor_code`, `min_3_characters`, `strong_password`).
+   `check:i18n` does not report unused `Validation` keys, so find them yourself: for each key in
+   the `Validation` namespace, `git grep -n "<key>" -- src` must show a use outside `src/locales`;
+   delete the ones that do not, in both locales.
 7. **Unused files and dependencies**: run `pnpm run check:deps`. It reports the shadcn primitives
    only the gallery used under `src/components/ui/` (expect `accordion`, `alert`, `avatar`,
    `breadcrumb`, `calendar`, `carousel`, `chart`, `checkbox`, `dialog`, `dropdown-menu`,
    `input-otp`, `pagination`, `progress`, `radio-group`, `select`, `separator`, `sonner`,
-   `spinner`, `switch`, `tabs`, `toggle-group`, `tooltip`; delete each file it lists, and repeat
-   until no unused file is left, because deleting one can free another). Then remove the
+   `spinner`, `switch`, `tabs`, `toggle`, `toggle-group`, `tooltip`; delete each file it lists, and repeat
+   until no unused file is left, because deleting one can free another). Then clear the
+   `Unused exports` it lists in `src/components/ui/` (`buttonVariants`, `CardDescription`,
+   `CardFooter`, `InputGroupButton`, `InputGroupText`, `InputGroupInput`, `PopoverDescription`,
+   `PopoverHeader`, `PopoverTitle`): drop the name from the file's `export { ... }` and delete its
+   function, plus whatever that leaves unused (`lint` names it: for example the
+   `inputGroupButtonVariants` constant and the `Button` and `Input` imports in
+   `input-group.tsx`). `buttonVariants` is used inside `button.tsx`: only drop its export. Then
+   remove the
    dependencies only the gallery used:
 
    ```sh
@@ -114,9 +125,12 @@ clicks those four.
 
    Keep `cmdk` (`Combobox` uses it) and `radix-ui`. Run `pnpm run check:deps` again and
    `pnpm remove` any other dependency it still lists as unused.
-8. **Docs**: remove the showcase and campus mentions in `AGENTS.md` (Visual design rule 6),
-   `docs/testing.md` (the Accessibility row and the `Showcase.e2e.ts` paragraph). Keep
-   `tests/e2e/Showcase.e2e.ts` as the file name: it is the axe route sweep.
+
+   `check:deps` also fails on a clean checkout with `Unused devDependencies: lefthook`. That is
+   not caused by the removal: ignore that line; everything else it prints must be gone.
+8. **Docs**: delete Visual design rule 6 in `AGENTS.md`. `docs/testing.md` stays as it is: its
+   Accessibility row and paragraph describe `tests/e2e/Showcase.e2e.ts`, which is kept under that
+   name because it is the axe route sweep.
 9. Run the verify chain above.
 10. Stage everything (`git add -A`; `git grep` skips untracked files), then find leftovers:
 
@@ -124,8 +138,8 @@ clicks those four.
     git grep -n -i -E "showcase|campus" -- . ":!docs/plans/" ":!docs/features.md"
     ```
 
-    Expected: only `tests/e2e/Showcase.e2e.ts` (its filename) and its mentions in
-    `docs/testing.md`.
+    Expected: only `tests/e2e/Showcase.e2e.ts` (its filename and its `Showcase screens` describe
+    title) and its mentions in `docs/testing.md`.
 
 ## Remove the test-results example
 
@@ -164,9 +178,16 @@ use the `Mark` tick, so it stays.
 8. **Locales**, both files: delete the namespaces `Totals`, `ResultsTable`, `TestResultsPage`,
    `TestResultForm`; in `DashboardPage` keep only `title`, `hello_message`, `account_details`; in
    `Index` keep only `meta_title`, `meta_description`, `title`, `intro`, `cta`, `secondary_cta`,
-   `close_title`, `close_text`; in `AppNav` delete `test_results`. Then run `pnpm run check:i18n`
-   and delete every unused key it reports in both locales (for example `Validation.score_range`,
-   `invalid_number`, `invalid_date`). No dependency becomes unused; still run `pnpm run check:deps`.
+   `close_title`, `close_text`; in `AppNav` delete `test_results`. Before deleting `TestResultsPage`,
+   move its four keys `pagination_label`, `previous_page`, `next_page`, `page_of` into a new
+   `Pagination` namespace in both locales (copy the existing text) and change
+   `src/components/Pagination.tsx` to `useTranslations('Pagination')`: the files and users pages
+   use it. Then run `pnpm run check:i18n` (it must list no undefined key) and delete the unused
+   `Validation` keys yourself, as in the gallery removal (for example `score_range`,
+   `invalid_number`, `invalid_date`).
+   No dependency becomes unused, but two more things do: run `pnpm run check:deps`, delete
+   `src/components/ui/textarea.tsx`, and drop the `CardAction` export and function from
+   `src/components/ui/card.tsx`. The `lefthook` line is the known one from the gallery removal.
 9. **Regenerate the types** against a backend without the endpoint: `make api-types` (or
    `pnpm api:types`). `src/libs/api/schema.d.ts` loses the `/api/v1/test-results` paths and
    schemas. Skip this only when the backend still serves them.
@@ -175,7 +196,10 @@ use the `Mark` tick, so it stays.
     `src/components/report/` layout line, now only `Mark`), `docs/testing.md` (the e2e list),
     `docs/backend-integration.md` (the `/api/v1/test-results` example: use `/api/v1/files`),
     `PRODUCT.md` and `DESIGN.md` (the report-card framing and the Domain rule, which names the
-    deleted components).
+    deleted components). Also what the grep in step 12 finds in code: the fixture path in
+    `src/libs/api/ApiError.test.ts` (use `/api/v1/files`), and in both locales the sentences that
+    mention test results (`About.replace_paragraph`, `DashboardLayout.meta_description`,
+    `UserPage.delete_text`, `UserForm.confirm_text`).
 11. Run the verify chain above.
 12. Stage everything (`git add -A`), then find leftovers:
 
@@ -184,5 +208,6 @@ use the `Mark` tick, so it stays.
       ":!.gitignore" ":!.vscode/" ":!vitest.config.ts"
     ```
 
-    Expected: only `docs/testing.md` (Playwright's own `test-results/` output folder) and any
+    Expected: only `docs/testing.md` (Playwright's own `test-results/` output folder), the
+    `/api/v1/test-results` entries in `src/libs/api/schema.d.ts` until you regenerate it, and any
     product prose you chose to keep in `PRODUCT.md` / `DESIGN.md`.
