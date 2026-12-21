@@ -129,6 +129,18 @@ dashboard home, and `error.tsx`, `layout.tsx`, `loading.tsx`.
    installed in this clone (knip counts lefthook as used through them): run
    `pnpm exec lefthook install` (`make setup` does it) and rerun. Everything else it prints must be
    gone; it must exit 0.
+8. **Docs**: delete Visual design rule 6 in `AGENTS.md`. `docs/testing.md` stays as it is: its
+   Accessibility row and paragraph describe `tests/e2e/Showcase.e2e.ts`, which is kept under that
+   name because it is the axe route sweep.
+9. Run the verify chain above.
+10. Stage everything (`git add -A`; `git grep` skips untracked files), then find leftovers:
+
+    ```sh
+    git grep -n -i -E "showcase|campus" -- . ":!docs/plans/" ":!docs/features.md"
+    ```
+
+    Expected: only `tests/e2e/Showcase.e2e.ts` (its filename and its `Showcase screens` describe
+    title) and its mentions in `docs/testing.md`.
 
 ## Remove the test-results example
 
