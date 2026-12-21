@@ -11,7 +11,7 @@ The Next.js **server** talks to the backend: sign-in/sign-up/sign-out, a protect
 owner-scoped test-results CRUD and file uploads, and admin user management. Tokens live in
 httpOnly cookies and never reach browser JS.
 Architecture: [docs/architecture.md](docs/architecture.md). Guides:
-[configuration](docs/configuration.md) · [backend integration](docs/backend-integration.md) ·
+[features](docs/features.md) · [configuration](docs/configuration.md) · [backend integration](docs/backend-integration.md) ·
 [testing](docs/testing.md) · [CI/CD](docs/ci.md).
 
 ## Layout

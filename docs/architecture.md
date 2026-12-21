@@ -48,6 +48,8 @@ Next.js server, which holds the session in two **httpOnly** cookies.
 | Text | `src/locales/en.json` **and** every other locale |
 | Env var | `src/libs/Env.ts` + [configuration.md](configuration.md) + `env/.env.example` |
 
+A whole feature, or removing one: [features.md](features.md).
+
 ## Rendering
 
 Public pages are statically generated per locale. Everything under `dashboard` is

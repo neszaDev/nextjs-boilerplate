@@ -57,6 +57,7 @@ docker/  env/  scripts/  docs/  .github/   same roles as in the backend repo
 | Guide | Covers |
 |---|---|
 | [Architecture](docs/architecture.md) | Request flow, auth/session design, where code goes |
+| [Features](docs/features.md) | Add a feature, remove the demo gallery or the example |
 | [Backend integration](docs/backend-integration.md) | Typed client, regenerating types, errors, adding an endpoint |
 | [Configuration](docs/configuration.md) | Every environment variable |
 | [Testing](docs/testing.md) | Unit, UI and end-to-end tests |
