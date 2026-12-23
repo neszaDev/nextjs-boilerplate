@@ -19,7 +19,9 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 # The server only needs `node`: drop the package managers the base image bundles (npm ships
 # its own dependencies, which the image scan in CI would otherwise flag) and add the user.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+# `apk upgrade` pulls OS fixes (e.g. busybox) that land before the next base image tag.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
   && addgroup -S app && adduser -S app -G app
 # Standalone output: a self-contained server plus the static assets it serves.
