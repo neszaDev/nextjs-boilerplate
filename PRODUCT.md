@@ -16,6 +16,8 @@ own product.
 End users only arrive once a product is built from the template. They are not a defined audience
 here, and each derived product sets its own.
 
+A product built from this template rewrites this file for its own users and purpose (see AGENTS.md → Visual design).
+
 ## Product Purpose
 
 A production-style starting point. A new frontend gets backend authentication, a typed API client,
