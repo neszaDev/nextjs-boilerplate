@@ -214,11 +214,13 @@ Motion is a pen. Marks draw on as strokes in sequence (on the landing card, on t
 The system is built to be swapped, not extended forever. A derived product reskins it in this order:
 
 1. **Direction.** Write the product's own PRODUCT.md and DESIGN.md: direction, layout, density, shapes, type and color, not only colors.
-2. **Primitives.** Replace the `:root` values in `src/styles/global.css` (folder, paper, ink ramp, pass/pen/pencil). The shadcn semantic tokens (`--primary`, `--background`, `--destructive`, `--ring`, ...) are mapped onto those primitives and need no edits unless the role changes. Keep one neutral ramp and one field color, or rename them consistently in both `:root` and `@theme inline`.
+2. **Primitives.** Replace the primitives (folder, paper, ink ramp, pass/pen/pencil) with the new DESIGN.md's own names and values (`AGENTS.md` → Visual design rule 3): rename in `:root`, `@theme inline` and every utility class in `src/styles/global.css` and its users. The shadcn semantic tokens (`--primary`, `--background`, `--destructive`, `--ring`, ...) stay and are re-mapped onto the new primitives.
 3. **Faces.** Swap the two `next/font/google` imports in `src/app/[locale]/layout.tsx`; `--font-franklin` feeds `--font-sans`/`--font-heading`, `--font-kalam` feeds `--font-hand`. If the new world has no handwritten voice, delete `font-hand` usages rather than mapping it to a sans.
 4. **Loose literals.** Update `themeColor` in the layout metadata and the destructive hover literal in `src/components/ui/button.tsx`; they are not token-bound.
-5. **Domain.** `src/components/report/*` (Mark, StatusMark, TotalsStrip, ResultsTable, SampleCard) is the grading metaphor. A product without pass/fail status replaces the mark strokes or deletes the folder; the ui primitives, PageHeader, FormField and the templates survive.
+5. **Domain.** `src/components/report/*` (Mark, StatusMark, TotalsStrip, ResultsTable, SampleCard) is the grading metaphor. A product without pass/fail status replaces the mark strokes or deletes the folder; the ui primitives, PageHeader, FormField and the templates stay as behaviour, restyled.
 6. **This file.** Re-run the documenter on the built product so DESIGN.md matches the code.
+
+Step 1 replaces this file, so finish reading these steps first, or keep them at hand.
 
 ## Colors
 

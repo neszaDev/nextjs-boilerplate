@@ -15,7 +15,8 @@ pnpm run typegen && pnpm run lint && pnpm run check:types && pnpm run check:deps
 
 ## Add a feature
 
-Copy the test-results slice and rename. For a feature `<Name>` (URL `<name>`):
+Copy the test-results slice and rename. If it is already removed, use `src/components/files/` and
+its action and query as the pattern, or git history. For a feature `<Name>` (URL `<name>`):
 
 1. **Backend first.** Add the endpoint as in the backend's `docs/features.md`. Then `make api-types`
    (or `pnpm api:types` with the backend up) regenerates `src/libs/api/schema.d.ts`.
@@ -145,7 +146,9 @@ dashboard home, and `error.tsx`, `layout.tsx`, `loading.tsx`.
 ## Remove the test-results example
 
 Pair it with the backend's "Remove the testresult example". The home page and the auth layout
-use the `Mark` tick, so it stays.
+use the `Mark` tick, so it stays. This works on its own or after the gallery removal. If you keep
+the gallery, delete only what `check:deps` lists in step 8, and expect the gallery's test-results
+links and strings in the step 12 grep.
 
 1. **Delete:**
    - `src/actions/TestResultActions.ts`, `src/validations/TestResultValidation.ts`
@@ -186,9 +189,9 @@ use the `Mark` tick, so it stays.
    use it. Then run `pnpm run check:i18n` (it must list no undefined key) and delete the unused
    `Validation` keys yourself, as in the gallery removal (for example `score_range`,
    `invalid_number`, `invalid_date`).
-   No dependency becomes unused, but two more things do: run `pnpm run check:deps`, delete
-   `src/components/ui/textarea.tsx`, and drop the `CardAction` export and function from
-   `src/components/ui/card.tsx`.
+   No dependency becomes unused, but two more things do: run `pnpm run check:deps` and delete what
+   it lists. After the gallery removal that is `src/components/ui/textarea.tsx` and the
+   `CardAction` export and function in `src/components/ui/card.tsx`.
 9. **Regenerate the types** against a backend without the endpoint: `make api-types` (or
    `pnpm api:types`). `src/libs/api/schema.d.ts` loses the `/api/v1/test-results` paths and
    schemas. Skip this only when the backend still serves them.

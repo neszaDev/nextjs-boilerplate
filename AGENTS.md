@@ -85,7 +85,10 @@ Use `pnpm` (version pinned in `package.json` → `packageManager`), never npm or
    direction from the product. That covers palette, type, layout, density, shapes and motion.
    Rewrite `PRODUCT.md` and `DESIGN.md` for it. Then replace the `:root` primitives and `@theme`
    tokens in `src/styles/global.css` and the fonts in `src/app/[locale]/layout.tsx`. Restyle
-   `src/templates/` and `src/components/ui/` to the new `DESIGN.md`.
+   `src/templates/` and `src/components/ui/` to the new `DESIGN.md`. Follow `DESIGN.md` →
+   "Reskinning a derived product" (it covers loose literals such as `themeColor` and the
+   `button.tsx` hover), then regenerate the visual baselines in `tests/visual/__screenshots__`
+   (`docs/testing.md` → "Visual regression").
 3. Do not carry over Marksheet's signatures unless the new `DESIGN.md` chooses them on purpose.
    They are: the token names `folder`/`paper`/`ply`/`ink-*`/`pass`/`pen`/`pencil`, the 3px double
    rule, the white ply, the hand font, the paper/sheet/ply shadows, the 1280px marketing and 1152px
