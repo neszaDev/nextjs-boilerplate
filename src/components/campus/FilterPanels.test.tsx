@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import messages from '@/locales/en.json';
 import { CourseOptionPanel, OrganizationFilterPanel } from './FilterPanels';
-import { quickRange } from './filters';
+import { buddhistYear, quickRange, zonedToday } from './filters';
 
 const organizations = [
   {
@@ -17,11 +17,19 @@ const organizations = [
 ];
 const agencies = [{ _id: 'agency-1', title: [{ key: 'en', value: 'Service centre' }] }];
 
-const withIntl = (ui: React.ReactNode) => (
-  <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+const withIntl = (ui: React.ReactNode, options: { now?: Date; timeZone?: string } = {}) => (
+  <NextIntlClientProvider
+    locale="en"
+    messages={messages}
+    timeZone={options.timeZone ?? 'UTC'}
+    now={options.now}
+  >
     {ui}
   </NextIntlClientProvider>
 );
+
+// UTC-12: its calendar day differs from both UTC and the developer's zone at this instant.
+const behindUtc = { now: new Date('2026-12-23T05:00:00Z'), timeZone: 'Etc/GMT+12' };
 
 describe(OrganizationFilterPanel, () => {
   it('preselects the first organisation and fills the dates of a quick range', async () => {
@@ -34,10 +42,22 @@ describe(OrganizationFilterPanel, () => {
       .toHaveTextContent('Mae Fah Luang University');
 
     await page.getByRole('radio', { name: 'Yesterday' }).click();
-    const yesterday = quickRange('yesterday', new Date());
+    const yesterday = quickRange('yesterday', zonedToday(new Date(), 'UTC'));
 
     await expect.element(page.getByLabelText('Start date')).toHaveValue(yesterday.start);
     await expect.element(page.getByLabelText('End date')).toHaveValue(yesterday.end);
+  });
+
+  it('starts the range on today in the app time zone', async () => {
+    await render(
+      withIntl(
+        <OrganizationFilterPanel units={{ organizations, agencies, departments: [] }} />,
+        behindUtc,
+      ),
+    );
+
+    await expect.element(page.getByLabelText('Start date')).toHaveValue('2026-12-22');
+    await expect.element(page.getByLabelText('End date')).toHaveValue('2026-12-22');
   });
 
   it('chooses an agency through the search list', async () => {
@@ -61,10 +81,21 @@ describe(CourseOptionPanel, () => {
 
     await expect
       .element(page.getByLabelText('Academic year'))
-      .toHaveValue(new Date().getFullYear() + 543);
+      .toHaveValue(buddhistYear(zonedToday(new Date(), 'UTC')));
 
     await page.getByLabelText('Semester').selectOptions('2');
 
     await expect.element(page.getByText('"semester": 2')).toBeInTheDocument();
+  });
+
+  it('takes the academic year from today in the app time zone', async () => {
+    await render(
+      withIntl(<CourseOptionPanel universities={organizations} />, {
+        now: new Date('2026-01-01T03:00:00Z'),
+        timeZone: 'Etc/GMT+12',
+      }),
+    );
+
+    await expect.element(page.getByLabelText('Academic year')).toHaveValue(2568);
   });
 });

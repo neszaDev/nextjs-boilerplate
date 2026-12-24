@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buddhistYear, buildOptions, quickRange } from './filters';
+import { buddhistYear, buildOptions, quickRange, zonedToday } from './filters';
+
+const dayOf = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()];
 
 describe('campus filters', () => {
   describe(buildOptions, () => {
@@ -65,6 +67,22 @@ describe('campus filters', () => {
   describe(buddhistYear, () => {
     it('adds 543 to the Gregorian year', () => {
       expect(buddhistYear(new Date(2026, 0, 1))).toBe(2569);
+    });
+  });
+
+  describe(zonedToday, () => {
+    it('takes the calendar day of the given time zone', () => {
+      const now = new Date('2026-12-23T17:30:00Z');
+
+      expect(dayOf(zonedToday(now, 'UTC'))).toStrictEqual([2026, 12, 23]);
+      expect(dayOf(zonedToday(now, 'Asia/Bangkok'))).toStrictEqual([2026, 12, 24]);
+    });
+
+    it('crosses the year boundary with the time zone', () => {
+      const today = zonedToday(new Date('2026-01-01T03:00:00Z'), 'America/Los_Angeles');
+
+      expect(dayOf(today)).toStrictEqual([2025, 12, 31]);
+      expect(buddhistYear(today)).toBe(2568);
     });
   });
 });
