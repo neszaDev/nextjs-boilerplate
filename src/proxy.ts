@@ -7,6 +7,7 @@ import {
   isSecureAppUrl,
   REFRESH_TOKEN_COOKIE,
   sessionCookies,
+  shareRefresh,
   toSessionTokens,
 } from '@/libs/Auth';
 import { Env } from '@/libs/Env';
@@ -20,11 +21,12 @@ const PROTECTED_PATH = new RegExp(`^(/(?:${localeGroup}))?/dashboard(?:/|$)`, 'u
 const AUTH_PAGE_PATH = new RegExp(`^(/(?:${localeGroup}))?/sign-(?:in|up)(?:/|$)`, 'u');
 
 /**
- * Exchanges a refresh token for new tokens. Never throws: a failure means "not signed in".
+ * Exchanges a refresh token for new tokens, once for all requests that carry it. Never throws:
+ * a failure means "not signed in".
  * @param refreshToken Current refresh token.
  * @returns New tokens, or `undefined` if the backend rejected the token or is unreachable.
  */
-const refreshSession = async (refreshToken: string) => {
+const refreshSession = shareRefresh(async (refreshToken: string) => {
   const result = await backend
     .POST('/api/v1/auth/refresh', { body: { refreshToken } })
     .catch((error: unknown) => {
@@ -33,7 +35,7 @@ const refreshSession = async (refreshToken: string) => {
     });
 
   return toSessionTokens(result?.data);
-};
+});
 
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
