@@ -13,7 +13,7 @@ feature/* ──PR──▶ dev ──PR (release)──▶ main ──tag v1.2.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` (**CI**) | every pull request | the jobs below; **CI Gate** is required to merge |
+| `ci.yml` (**CI**) | every pull request; weekly (Monday 02:00 UTC) on `main` and on demand (**Run workflow**) | the jobs below; **CI Gate** is required to merge |
 | `cd-dev.yml` (**CI/CD - dev**) | push to `dev` | CI, then publish `ghcr.io/<repo>:dev` |
 | `cd-main.yml` (**CI/CD - main**) | push to `main`, tags `v*` | CI, **approval** on `main`, then publish `:main` + `:latest` or `:1.2.3` + `:1.2` |
 | `publish-image.yml` | called by the two above | the only place image build + push is defined; then rolls the image out to Azure Container Apps when the environment has `AZURE_*` variables ([deployment, in the backend repo](https://github.com/neszaDev/spring-postgres-boilerplate/blob/dev/docs/deployment.md)) |
@@ -35,6 +35,7 @@ The jobs run in parallel; `make verify` runs the first four in one go.
 | **Production build** † | `next build` (with the `.next/cache` restored) | `pnpm build` |
 | **Security audit** | `pnpm audit --prod` (high/critical blocks), dev-dependency advisories as a warning, and on PRs `dependency-review-action` (new dependencies with high advisories or disallowed licences block) | `pnpm audit --prod` |
 | **E2E, accessibility & visual** † | builds the frontend image, starts it with the backend image (`BACKEND_TAG`, default `dev`) and Postgres, then: `schema.d.ts` vs the backend's spec, Playwright (with axe checks on every app route), visual regression, and a Trivy scan of the image (fixable high/critical blocks) | `make e2e-image`, `make api-check` |
+| **Published images** | weekly and on-demand runs only: Trivy on `ghcr.io/<repo>:main` and `:dev` (fixable high/critical fails; a tag not published yet is skipped) | none |
 | **CI Gate** | fails when any job above failed or was cancelled (skipped is fine) | none |
 
 On failure the E2E job uploads the Playwright reports (`playwright-report`) and prints container
@@ -47,6 +48,13 @@ made conditional without editing repository settings.
 **Image scan:** Trivy runs from its official image pinned by digest (the `trivy-action` tags were
 hijacked in 2026). The runtime image ships no package manager (npm/yarn/corepack are removed),
 which keeps the scan to what the server actually runs.
+
+**Weekly run:** new advisories appear without any change here. The weekly run repeats every job
+on `main` with the current advisory databases, and **Published images** scans what is already
+deployed: a published image never changes, while CI's own build picks up OS fixes through
+`apk upgrade`. When it fails, fix the dependency on `dev` as usual. When only a published image is
+affected, rerun its CD workflow to rebuild it. GitHub emails the failure to whoever last changed
+the schedule.
 
 **Backend version:** E2E runs against the backend's `:dev` image. A backend change that breaks
 the frontend shows up in the next frontend CI run; pin `BACKEND_TAG` in `env/.env.example` to a
