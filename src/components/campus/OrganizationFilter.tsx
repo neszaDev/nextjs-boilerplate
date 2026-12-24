@@ -1,12 +1,12 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { Combobox } from '@/components/Combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { FilterOption, QuickRange } from './filters';
-import { QUICK_RANGES, quickRange } from './filters';
+import { QUICK_RANGES, quickRange, zonedToday } from './filters';
 
 /** What the organisation filter emits. Dates are `yyyy-MM-dd`, both days included. */
 export type OrganizationFilterValue = {
@@ -41,6 +41,7 @@ export const OrganizationFilter = (props: {
   disabled?: boolean;
 }) => {
   const t = useTranslations('CampusFilters');
+  const timeZone = useTimeZone();
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,7 +80,7 @@ export const OrganizationFilter = (props: {
             onValueChange={(next) => {
               const range = QUICK_RANGES.find((id) => id === next);
               if (range) {
-                const days = quickRange(range, new Date());
+                const days = quickRange(range, zonedToday(new Date(), timeZone));
                 props.onChange({ ...props.value, range, startDate: days.start, endDate: days.end });
               }
             }}

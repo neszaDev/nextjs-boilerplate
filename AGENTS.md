@@ -11,7 +11,7 @@ The Next.js **server** talks to the backend: sign-in/sign-up/sign-out, a protect
 owner-scoped test-results CRUD and file uploads, and admin user management. Tokens live in
 httpOnly cookies and never reach browser JS.
 Architecture: [docs/architecture.md](docs/architecture.md). Guides:
-[configuration](docs/configuration.md) · [backend integration](docs/backend-integration.md) ·
+[features](docs/features.md) · [configuration](docs/configuration.md) · [backend integration](docs/backend-integration.md) ·
 [testing](docs/testing.md) · [CI/CD](docs/ci.md).
 
 ## Layout
@@ -76,6 +76,29 @@ Use `pnpm` (version pinned in `package.json` → `packageManager`), never npm or
 | `docker/Dockerfile` | Hoisted install + direct `next` binary are required for the standalone build; keep the runtime non-root. Check with `make e2e-image`. |
 | `.github/workflows/` | Checks live only in `ci.yml`, publishing only in `publish-image.yml`; `cd-*.yml` just call them. |
 
+## Visual design
+
+1. Marksheet (`DESIGN.md`: folder green, ruled card stock, navy ink, hand-drawn marks) is the look
+   of the boilerplate's sample product. It is not a house style.
+2. **Building a product from this template**, meaning any request about a product, brand or
+   audience other than this demo: if `DESIGN.md`'s `name:` is still `Marksheet`, first choose a
+   direction from the product. That covers palette, type, layout, density, shapes and motion.
+   Rewrite `PRODUCT.md` and `DESIGN.md` for it. Then replace the `:root` primitives and `@theme`
+   tokens in `src/styles/global.css` and the fonts in `src/app/[locale]/layout.tsx`. Restyle
+   `src/templates/` and `src/components/ui/` to the new `DESIGN.md`. Follow `DESIGN.md` →
+   "Reskinning a derived product" (it covers loose literals such as `themeColor` and the
+   `button.tsx` hover), then regenerate the visual baselines in `tests/visual/__screenshots__`
+   (`docs/testing.md` → "Visual regression").
+3. Do not carry over Marksheet's signatures unless the new `DESIGN.md` chooses them on purpose.
+   They are: the token names `folder`/`paper`/`ply`/`ink-*`/`pass`/`pen`/`pencil`, the 3px double
+   rule, the white ply, the hand font, the paper/sheet/ply shadows, the 1280px marketing and 1152px
+   app containers, and the 264px green sidebar. Changing only the hex values is not a new design.
+4. Once `DESIGN.md` names the product, follow it.
+5. **Maintaining the boilerplate itself** (its demo pages, Marksheet): follow `DESIGN.md` as it is.
+6. The showcase gallery (`src/components/showcase/`, the `dashboard/` gallery routes) and the
+   campus pages are a catalogue of behaviour, not layouts to copy. Remove them with
+   `docs/features.md` once the product has its own screens.
+
 ## Forbidden shortcuts
 
 - Skipping or weakening checks: `test.skip`, `.only`, deleting assertions, `oxlint-disable` to
@@ -88,7 +111,8 @@ Use `pnpm` (version pinned in `package.json` → `packageManager`), never npm or
 
 ## Code conventions
 
-- Clarity and consistency over cleverness. Minimal changes. Match existing patterns.
+- Code: clarity and consistency over cleverness. Minimal changes. Match existing code patterns.
+  These rules cover code structure, not the look (see Visual design).
 - TypeScript everywhere; no `any` unless isolated and necessary. Avoid casting; use narrowing.
 - No unnecessary `try/catch`. Named exports only (default exports only for Next.js pages/layouts).
 - Absolute imports via `@/` unless same directory. Zod type-only: `import type * as z from 'zod';`.
@@ -97,8 +121,9 @@ Use `pnpm` (version pinned in `package.json` → `packageManager`), never npm or
 - Hypothesis-driven debugging: 1-3 causes, validate the most likely first.
 
 ### Styling
-Tailwind v4 utility classes. Reuse shared components (`src/components/ui`, `src/components/report`)
-and the tokens in `src/styles/global.css`; see `DESIGN.md`. Responsive. No unnecessary classes.
+Tailwind v4 utilities and the tokens in `src/styles/global.css`. Responsive. No unnecessary classes.
+Reuse shared components (`src/components/ui`) for behaviour (Radix wiring, focus, a11y, forms,
+i18n). Their look follows `DESIGN.md` and may change.
 
 ### React
 - No `useMemo`/`useCallback` (React compiler handles it). Avoid `useEffect`.

@@ -53,8 +53,8 @@ export default async function IndexPage(props: IndexPageProps) {
     {
       label: t('row_tested_at'),
       value: (
-        <time dateTime="2026-09-28T09:30">
-          {format.dateTime(new Date('2026-09-28T09:30'), {
+        <time dateTime="2026-09-28T09:30+07:00">
+          {format.dateTime(new Date('2026-09-28T09:30+07:00'), {
             dateStyle: 'medium',
             timeStyle: 'short',
           })}

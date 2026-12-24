@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useNow, useTimeZone, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -8,7 +8,7 @@ import type { OrgUnit } from '@/libs/api/CampusPlaceholders';
 import type { CourseOptionValue } from './CourseOptionFilter';
 import { CourseOptionFilter } from './CourseOptionFilter';
 import type { FilterOption } from './filters';
-import { buddhistYear, buildOptions, quickRange } from './filters';
+import { buddhistYear, buildOptions, quickRange, zonedToday } from './filters';
 import type { OrganizationFilterValue } from './OrganizationFilter';
 import { OrganizationFilter } from './OrganizationFilter';
 
@@ -64,8 +64,11 @@ export const OrganizationFilterPanel = (props: {
   const t = useTranslations('CampusFilters');
   const format = useFormatter();
   const locale = useLocale();
+  // From next-intl, not the runtime: the server and the browser must start on the same day.
+  const now = useNow();
+  const timeZone = useTimeZone();
   const [value, setValue] = useState<OrganizationFilterValue>(() => {
-    const today = quickRange('today', new Date());
+    const today = quickRange('today', zonedToday(now, timeZone));
 
     return {
       organization: props.units.organizations[0]?._id ?? null,
@@ -121,10 +124,12 @@ export const CourseOptionPanel = (props: { universities: OrgUnit[] }) => {
   const t = useTranslations('CampusFilters');
   const locale = useLocale();
   const universities = buildOptions(props.universities, locale);
+  const now = useNow();
+  const timeZone = useTimeZone();
   const [locked, setLocked] = useState(false);
   const [value, setValue] = useState<CourseOptionValue>(() => ({
     campusId: props.universities[0]?._id ?? null,
-    academicYear: buddhistYear(new Date()),
+    academicYear: buddhistYear(zonedToday(now, timeZone)),
     semester: 1,
   }));
 

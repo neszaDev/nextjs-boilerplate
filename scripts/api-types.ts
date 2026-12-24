@@ -48,10 +48,16 @@ const specFile = path.join(dir, 'openapi.json');
 writeFileSync(specFile, JSON.stringify(sortKeys(spec)));
 const output = check ? path.join(dir, 'schema.d.ts') : OUTPUT;
 
+// `pnpm run` points npm_execpath at pnpm itself: a JS entry on some installs, a native binary on
+// others. Starting that directly needs no shell; Windows can't spawn `pnpm` (pnpm.cmd) without one.
+const pnpm = process.env.npm_execpath ?? 'pnpm';
+const [command, prefix] = /\.[cm]?js$/u.test(pnpm) ? [process.execPath, [pnpm]] : [pnpm, []];
+
 // openapi-typescript 7 needs the TypeScript 5 compiler API; the project itself uses TypeScript 7.
 const generate = spawnSync(
-  'pnpm',
+  command,
   [
+    ...prefix,
     'dlx',
     '--package=openapi-typescript@7.13.0',
     '--package=typescript@5.9.3',
@@ -62,13 +68,15 @@ const generate = spawnSync(
   ],
   { stdio: 'inherit' },
 );
-if (generate.status !== 0) {
-  process.exit(generate.status ?? 1);
-}
 
-if (check && readFileSync(output, 'utf-8') !== readFileSync(OUTPUT, 'utf-8')) {
+// exitCode, not process.exit(): exiting while fetch's connection is still open crashes Node on
+// Windows (libuv assertion in src/win/async.c).
+if (generate.status !== 0) {
+  console.error(generate.error ?? `openapi-typescript exited with ${generate.status}`);
+  process.exitCode = generate.status ?? 1;
+} else if (check && readFileSync(output, 'utf-8') !== readFileSync(OUTPUT, 'utf-8')) {
   console.error(
     `${OUTPUT} is out of date with the backend at ${backendUrl}. Run \`make api-types\` and commit it.`,
   );
-  process.exit(1);
+  process.exitCode = 1;
 }
