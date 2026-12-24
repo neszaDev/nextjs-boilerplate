@@ -6,14 +6,19 @@
 #   audit   -> dependency advisories + dependency review on PRs   (pnpm audit --prod)
 #   e2e     -> frontend image + backend image + Postgres: API drift, Playwright, accessibility,
 #              visual regression, image scan                        (make e2e-image)
+#   published -> weekly only: Trivy on the images already in ghcr (:main, :dev)
 #   gate    -> "CI Gate", the single required check: fails if any job above failed
 # Runs on every PR, and is called by cd-dev.yml / cd-main.yml before anything is published,
-# so pushes to dev/main are checked there (no separate push trigger here).
+# so pushes to dev/main are checked there (no separate push trigger here). Also runs weekly on
+# main (the default branch), and on demand, to catch advisories published since the last change.
 name: CI
 
 on:
   pull_request:
   workflow_call:
+  schedule:
+    - cron: '0 2 * * 1' # Monday 02:00 UTC
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -212,10 +217,36 @@ jobs:
             test-results-visual/
           retention-days: 14
 
+  # CI scans the image it builds, which already carries the latest OS fixes. The images in ghcr
+  # don't change after publishing: this finds those that need a rebuild (rerun their CD workflow).
+  published:
+    name: Published images
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Published images have no fixable high or critical vulnerabilities
+        run: |
+          failed=0
+          for tag in main dev; do
+            image="ghcr.io/${REPO,,}:$tag"
+            if ! docker manifest inspect "$image" > /dev/null 2>&1; then
+              echo "::notice::$image is not published yet"
+              continue
+            fi
+            docker run --rm \
+              aquasec/trivy:0.70.0@sha256:be1190afcb28352bfddc4ddeb71470835d16462af68d310f9f4bca710961a41e \
+              image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$image" \
+              || failed=1
+          done
+          exit "$failed"
+        env:
+          REPO: ${{ github.repository }}
+
   gate:
     name: CI Gate
     # The one required status check: add, split or skip jobs without touching branch protection.
-    needs: [changes, checks, unit, ui, build, audit, e2e]
+    needs: [changes, checks, unit, ui, build, audit, e2e, published]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
