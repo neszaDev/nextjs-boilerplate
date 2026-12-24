@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SessionTokens } from './Auth';
 import {
   ACCESS_TOKEN_COOKIE,
   isSecureAppUrl,
   REFRESH_TOKEN_COOKIE,
   sessionCookies,
+  shareRefresh,
   toSessionTokens,
 } from './Auth';
 
@@ -56,6 +58,67 @@ describe('Auth', () => {
     it('requires Secure cookies only over https', () => {
       expect(isSecureAppUrl('https://app.example.com')).toBeTruthy();
       expect(isSecureAppUrl('http://localhost:3000')).toBeFalsy();
+    });
+  });
+
+  describe(shareRefresh, () => {
+    type Backend = (token: string) => Promise<SessionTokens | undefined>;
+    const backendReturning = () => vi.fn<Backend>().mockResolvedValue(tokens);
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('calls the backend once for concurrent refreshes of one token', async () => {
+      const backend = backendReturning();
+      const refresh = shareRefresh(backend);
+
+      const results = await Promise.all([refresh('old'), refresh('old'), refresh('old')]);
+
+      expect(backend).toHaveBeenCalledOnce();
+      expect(results).toStrictEqual([tokens, tokens, tokens]);
+    });
+
+    it('reuses a finished refresh for requests that still carry the old token', async () => {
+      vi.useFakeTimers();
+      const backend = backendReturning();
+      const refresh = shareRefresh(backend);
+      await refresh('old');
+
+      vi.advanceTimersByTime(5000);
+
+      await expect(refresh('old')).resolves.toStrictEqual(tokens);
+      expect(backend).toHaveBeenCalledOnce();
+    });
+
+    it('calls the backend again once the reuse window has passed', async () => {
+      vi.useFakeTimers();
+      const backend = backendReturning();
+      const refresh = shareRefresh(backend);
+      await refresh('old');
+
+      vi.advanceTimersByTime(10_001);
+      await refresh('old');
+
+      expect(backend).toHaveBeenCalledTimes(2);
+    });
+
+    it('lets the next request retry after a failed refresh', async () => {
+      const backend = vi.fn<Backend>();
+      backend.mockResolvedValueOnce(toSessionTokens()).mockResolvedValueOnce(tokens);
+      const refresh = shareRefresh(backend);
+
+      await expect(refresh('old')).resolves.toBeUndefined();
+      await expect(refresh('old')).resolves.toStrictEqual(tokens);
+    });
+
+    it('keeps refreshes of different tokens apart', async () => {
+      const backend = backendReturning();
+      const refresh = shareRefresh(backend);
+
+      await Promise.all([refresh('a'), refresh('b')]);
+
+      expect(backend).toHaveBeenCalledTimes(2);
     });
   });
 });

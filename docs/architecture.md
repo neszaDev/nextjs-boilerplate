@@ -31,6 +31,11 @@ Next.js server, which holds the session in two **httpOnly** cookies.
   it redirects to `/sign-in`.
 - Because each cookie expires with its token, "is the access cookie present?" is the only check
   needed: no JWT decoding in the frontend.
+- **Requests with the same refresh token share one refresh.** A page load and its link
+  prefetches reach the proxy together, before the browser has stored a rotated cookie; the
+  backend accepts a refresh token once. `shareRefresh` (`src/libs/Auth.ts`) makes them wait for
+  the same backend call and hands its result to that token's requests for 10 seconds. This holds
+  per server process: with several instances, the backend needs a grace window instead.
 - **A failed refresh does not delete cookies.** Two tabs can refresh at once and, with rotation,
   the second one loses; deleting would sign out the tab that just succeeded.
 - **Sign-out** revokes the refresh token on the backend (best effort) and clears both cookies.
