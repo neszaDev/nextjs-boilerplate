@@ -17,6 +17,11 @@ git-ignored); in containers and CI, from the environment.
 
 Runtime values are **not** baked into the image, so one image serves every environment.
 
+**Time zone.** Dates follow the app's time zone, `Asia/Bangkok`, set as `timeZone` in
+`src/libs/I18n.ts`. This covers "today" in date filters and every `format.dateTime` without its
+own `timeZone`. Neither the server's clock (UTC in Docker) nor the browser's is used. A product
+for other users sets its own zone there.
+
 ## Local Docker stack (`env/.env`)
 
 | Variable | Default | Notes |
