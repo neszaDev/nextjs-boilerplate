@@ -49,6 +49,26 @@ export const quickRange = (range: QuickRange, now: Date) => {
 };
 
 /**
+ * Today's calendar day in a time zone, as a local midnight `Date` for the date helpers here.
+ * The server and the browser get the same day from the same instant and zone, so it hydrates.
+ * @param now The current time.
+ * @param timeZone IANA time zone (next-intl's `useTimeZone()`); the runtime's when undefined.
+ * @returns Midnight of that day in the runtime's local time.
+ */
+export const zonedToday = (now: Date, timeZone: string | undefined) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((entry) => entry.type === type)?.value);
+
+  return new Date(part('year'), part('month') - 1, part('day'));
+};
+
+/**
  * The Thai academic year (Buddhist Era) of a date: the Gregorian year + 543.
  * @param date The date.
  * @returns The B.E. year.
