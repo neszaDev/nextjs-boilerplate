@@ -51,7 +51,7 @@
     "next-intl": "4.13.4",
     "openapi-fetch": "^0.17.0",
     "qrcode.react": "4.2.0",
-    "radix-ui": "1.6.7",
+    "radix-ui": "1.9.1",
     "react": "19.2.8",
     "react-day-picker": "10.0.2",
     "react-dom": "19.2.8",
