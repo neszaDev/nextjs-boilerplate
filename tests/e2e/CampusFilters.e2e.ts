@@ -5,6 +5,9 @@ import { signUp } from './helpers';
 // calendar day than the server, whatever its time zone. A date the server renders from its own
 // clock then fails to hydrate in that browser.
 const browserTimeZones = ['Pacific/Kiritimati', 'Etc/GMT+12'];
+// The app's time zone (`src/libs/I18n.ts`): "today" is its date, whatever the browser or server says.
+const todayInAppTimeZone = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
 
 test.describe('Campus filters', () => {
   for (const timezoneId of browserTimeZones) {
@@ -21,7 +24,7 @@ test.describe('Campus filters', () => {
 
       await signUp(page);
       await page.goto('/dashboard/campus/filters');
-      await expect(page.getByLabel('Start date')).not.toHaveValue('');
+      await expect(page.getByLabel('Start date')).toHaveValue(todayInAppTimeZone());
       await page.waitForLoadState('networkidle');
 
       expect(errors).toEqual([]);
